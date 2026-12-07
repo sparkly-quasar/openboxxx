@@ -85,8 +85,8 @@ The work splits into two parts:
    decision for maintainers.
 
 There is also one policy question: whether Mixxx should ship OneLibrary's fixed SQLCipher passphrase
-in its own code, or leave users to supply it. Without it, Mixxx can't reach the newest players. This document sets out the facts and
-options but doesn't try to settle that.
+in its own code, or leave users to supply it. Without it, Mixxx can't reach the newest players. This
+document sets out the facts and options but doesn't try to settle that.
 
 ## Why
 
