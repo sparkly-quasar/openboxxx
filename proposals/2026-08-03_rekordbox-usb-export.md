@@ -57,6 +57,16 @@ had passed. openboxxx now writes those tables and the rest of a real export's pa
 page by page against a real export (see Format requirements). Whether this is enough for the XDJ-RX2
 isn't confirmed yet.
 
+**Update, December 2026.** Following @daschuer's review:
+
+* **The OneLibrary key is decided:** Mixxx doesn't ship it, and users supply it themselves. The section
+  now records the decision.
+* **Added a Team section** listing the owner, reviewers, testers and their hardware, with open roles.
+  The work will land as a series of small PRs sized to the test coverage the team can provide.
+* **Added the maintainers' criteria for a backend:** people who will look after it, no competing
+  solutions inside Mixxx, and ideally an independent library that can be updated without updating
+  Mixxx.
+
 > **A note from the author.** I'm a long-time Mixxx user, not a professional C/C++ developer. This
 > work grew out of experimenting with AI-assisted ("vibecoding") development, and I'd like to offer it
 > back to the community. I have no attachment to *my* code being the answer. If the right outcome is
@@ -84,9 +94,11 @@ The work splits into two parts:
    progress in different places (openboxxx, rekordcrate, libdjinterop). Choosing one is the first
    decision for maintainers.
 
-There is also one policy question: whether Mixxx should ship OneLibrary's fixed SQLCipher passphrase
-in its own code, or leave users to supply it. Without it, Mixxx can't reach the newest players. This
-document sets out the facts and options but doesn't try to settle that.
+The OneLibrary passphrase question is settled: Mixxx won't ship the key. Users who may legally use it
+in their country can point Mixxx to it in preferences (see How ▸ OneLibrary encryption).
+
+Whatever the backend, this can only land as a team effort, so the proposal now lists who is involved
+and what hardware they can test on (see Team).
 
 ## Why
 
@@ -200,12 +212,27 @@ which reads and edits existing Device Library and OneLibrary sticks; the hardwar
 Rust writer described in Deep-Symmetry/crate-digger#46; and AnnoyingTechnology's Rhythmbox-to-XDJ
 exporter.
 
+**Maintainers' criteria.** From @daschuer's review: the backend matters less than that it works and
+has people who will keep caring for it. Mixxx should avoid ending up with competing solutions for the
+same formats. An independent library that users can update without updating Mixxx would be best,
+because it can follow AlphaTheta's changes without anyone needing an unstable Mixxx build. libdjinterop
+doesn't offer that yet, because it has no stable ABI guarantee. openboxxx is already a standalone,
+Qt-free library and could be versioned and shipped separately in this way. The libdjinterop
+maintainers' view on how the projects should fit together is still open (see Open questions).
+
 The Mixxx-side feature works with any of these backends. The openboxxx writer is offered as one option.
 Whichever backend is chosen, its tests and the requirements list below can serve as test material.
 
-### OneLibrary encryption (decision needed)
+### OneLibrary encryption (decided)
 
-This section is not legal advice. It sets out what is known so maintainers can decide.
+**Decision.** Mixxx won't ship the OneLibrary passphrase. As @daschuer put it for the Mixxx e.V.: in
+Germany, legal owners of a CDJ may reverse engineer their devices for interoperability, but shipping
+the key carries legal risk for the e.V., and what is lawful in one country may not be in another.
+Users check whether this is legal where they live and, if it is, point Mixxx to the key in a
+preference. This is option 2 below, and matches libdjinterop's approach. Device Library export needs
+no key and is unaffected.
+
+The rest of this section is kept as background. It is not legal advice.
 
 **Facts.**
 
@@ -309,13 +336,35 @@ separated from the Engine DJ switch (see above), so this is not purely additive.
   code generated from its `.ksy` files (`lib/rekordbox-metadata/`).
 * rekordcrate is MPL-2.0 and libdjinterop is LGPL-3.0; both are compatible with Mixxx's licence.
 
+### Team
+
+This needs more than one person, for writing, reviewing and testing on real players. Current status:
+
+| Role | Who | Notes |
+|---|---|---|
+| Owner and maintainer | @sparkly-quasar | openboxxx and the Mixxx integration |
+| Mixxx reviewers | Wanted | Ideally someone familiar with the library and export code |
+| Format reviewers | Wanted | PDB/ANLZ experience; overlaps with the libdjinterop and rekordcrate work |
+| Hardware testers | XDJ-RX2 (firmware 1.43), via Sortero's tester | More wanted, see below |
+
+Hardware coverage wanted, in rough priority order: CDJ-2000NXS2, CDJ-3000 and XDJ-XZ (Device Library);
+CDJ-3000X and XDJ-AZ (OneLibrary); any other player people have to hand. If you can test, please say
+so on this PR with your player model and firmware version.
+
+Related work: @andilavera is adding OneLibrary support to libdjinterop. ANLZ is the hardest part and
+is shared by both formats, so the two efforts should share it rather than build it twice.
+
+Once the team's coverage is known, the work will be split into a series of small pull requests that
+can each be reviewed and tested on their own, for example: export gating split from Engine DJ, the
+mapping layer, Device Library writing, then OneLibrary with a user-supplied key.
+
 ### Open questions
 
-1. Which writer backend?
-2. What is Mixxx's policy on the OneLibrary passphrase?
-3. If OneLibrary is deferred or declined, is a Device-Library-only exporter worth shipping on its own?
-   It would reach the large installed base of older players.
-4. Should rekordbox export wait for the mixxxdj/mixxx#12126 refactor, or drive it?
+1. Which writer backend? In particular, how should this fit with libdjinterop, so Mixxx doesn't end
+   up with two solutions? (Input from @mr-smidge welcome.)
+2. If OneLibrary is deferred, is a Device-Library-only exporter worth shipping on its own? It would
+   reach the large installed base of older players.
+3. Should rekordbox export wait for the mixxxdj/mixxx#12126 refactor, or drive it?
 
 ## Alternatives
 
@@ -333,7 +382,8 @@ separated from the Engine DJ switch (see above), so this is not purely additive.
 Decisions:
 
 * [ ] Choose a writer backend.
-* [ ] Decide the OneLibrary passphrase policy (maintainers, and the Mixxx e.V. if needed).
+* [x] Decide the OneLibrary passphrase policy: not shipped; users supply it in preferences.
+* [ ] Build the team (reviewers, testers, hardware coverage) and agree the PR series.
 * [ ] Agree whether Device Library only is an acceptable first milestone.
 * [ ] Contact AlphaTheta about the OneLibrary specification, whatever the above decisions.
       — refs mixxxdj/mixxx#15556
@@ -343,6 +393,7 @@ Mixxx side (any backend):
 * [ ] Separate export code from `__ENGINEPRIME__`, coordinated with mixxxdj/mixxx#12126.
 * [ ] Mapping layer: key table, MP3/M4A timing inverse, downbeat-aligned `beat_number`.
 * [ ] Decide HFS+ `.PIONEER/` handling.
+* [ ] A preference for the user to supply the OneLibrary passphrase, with no key in Mixxx's code.
 * [ ] Re-vendor `rekordbox_pdb.ksy` from current crate-digger (also benefits the importer).
 * [ ] Run CI on the fork with pre-commit and static analysis re-enabled (currently disabled there to
       save CI minutes).
